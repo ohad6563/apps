@@ -1,0 +1,1 @@
+{ "name": "headline-sorter", "version": "0.1.0", "description": "מיון כותרות לשאלה/קביעה במודל זול", "types": "./types/index.d.ts" }

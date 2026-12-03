@@ -1,7 +1,0 @@
-{
-  "name": "ohad6563-apps",
-  "owner": { "name": "ohad6563" },
-  "plugins": [
-    { "name": "headline-sorter", "source": "./plugins/headline-sorter", "description": "מיון כותרות לשאלה/קביעה במודל זול" }
-  ]
-}

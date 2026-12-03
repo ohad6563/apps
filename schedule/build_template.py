@@ -21,7 +21,7 @@ from openpyxl.utils import get_column_letter
 
 DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
 PLATOONS = ["מחלקה 1", "מחלקה 2", "מחלקה 3"]
-TITLE = "לוז שבועי פלוגה למד"
+TITLE = "לוז שבועי – פלוגה ל'"
 SUBTITLE = "סיירת גולני"
 COMMANDER_ROWS = 4
 BLOCK = 6  # per day: time, 3 platoons, notes, spacer
@@ -86,7 +86,7 @@ def build(week_start, events=()):
     hdr_end = day_col(2) - 2  # banner over the first two days so it is visible on open
     banner = [(R_TITLE, TITLE, A(bold=True, size=22, color=GOLANI_YELLOW), 38),
               (R_SUB, SUBTITLE, A(bold=True, size=14, color="FFFFFF"), 24),
-              (R_SUB + 1, f"שבוע {week_start:%d.%m.%Y} – {week_end:%d.%m.%Y}",
+              (R_SUB + 1, f"{week_start:%d.%m.%Y} – {week_end:%d.%m.%Y}   |   שבוע {af_week(week_start)}",
                A(bold=True, size=11, color=GOLANI_YELLOW), 20)]
     for r, text, font, height in banner:
         c = ws.cell(r, 1, text)
@@ -161,10 +161,6 @@ def build(week_start, events=()):
         ws.row_dimensions[r].height = 16
     for r in range(R_CMD, R_CMD_END + 1):
         ws.row_dimensions[r].height = 22
-    sig = R_CMD_END + 2
-    ws.cell(sig, 2, "אישור מ\"פ: ____________   חתימה: ____________   תאריך: ________").font = A(bold=True, size=11)
-    ws.merge_cells(start_row=sig, start_column=2, end_row=sig, end_column=day_col(1) + 4)
-    ws.cell(sig, 2).alignment = Alignment(horizontal="right", readingOrder=2)
     ws.sheet_view.showGridLines = False
 
     for ev in events:
@@ -208,6 +204,14 @@ def add_event(ws, week_start, ev):
     box(ws, r1, c1, r2, c2, Side(style="medium", color="1E2617"))
     if ev.get("notes"):
         ws.cell(r1, tc + 4, ev["notes"]).font = A(size=9, italic=True)
+
+
+def af_week(d):
+    """Air Force week number: weeks run Sunday-Saturday, week 1 is the week holding Jan 1."""
+    sat = d + dt.timedelta(days=(5 - d.weekday()) % 7)  # Saturday closing d's week
+    jan1 = dt.date(sat.year, 1, 1)
+    w1 = jan1 - dt.timedelta(days=(jan1.weekday() + 1) % 7)  # Sunday on/before Jan 1
+    return (d - w1).days // 7 + 1
 
 
 def next_sunday(today=None):

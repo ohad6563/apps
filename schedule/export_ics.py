@@ -2,7 +2,7 @@
 
 Usage: python3 schedule/export_ics.py schedule/week50_events.json "schedule/לוז_שבוע_50.ics"
 Platoon events are prefixed with the platoon ("מחלקה 1 | ..."); company events have no prefix.
-Notes go into the event description. Times after midnight fall on the next calendar date.
+Notes go into the event description; a day theme becomes an all-day event. Times after midnight fall on the next calendar date.
 """
 import datetime as dt
 import hashlib
@@ -31,6 +31,15 @@ def main(src, out):
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     n = 0
     for ev in events:
+        if "theme" in ev:  # day theme -> all-day event, like the existing calendar
+            d = dt.date.fromisoformat(ev["day"])
+            uid = hashlib.sha1(f"{ev['day']}|theme|{ev['theme']}".encode()).hexdigest()
+            lines += ["BEGIN:VEVENT", f"UID:{uid}@plugat-lamed", f"DTSTAMP:{stamp}",
+                      f"DTSTART;VALUE=DATE:{d:%Y%m%d}",
+                      f"DTEND;VALUE=DATE:{d + dt.timedelta(days=1):%Y%m%d}",
+                      f"SUMMARY:{esc(ev['theme'])}", "END:VEVENT"]
+            n += 1
+            continue
         if not ev.get("title") or "start" not in ev:
             continue  # notes-only, commander notes, themes, reserved slots
         start = when(ev["day"], ev["start"])

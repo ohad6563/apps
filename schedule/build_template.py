@@ -8,7 +8,8 @@ Usage:
          {"day": "2026-12-06", "platoon": 1, "start": "06:00", "end": "09:00",
           "title": "שטח"}
          platoon may be 1/2/3 or "all". Multi-slot events are merged into one block.
-         Optional extra keys: "notes" (day notes column, at the start slot)
+         Optional extra keys: "notes" (day notes column, at the start slot);
+         an entry with only "day", "start" and "notes" adds a note without an event
          and {"day": ..., "commander": "..."} for the commander notes of that day.
 """
 import argparse
@@ -23,7 +24,7 @@ DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שי�
 PLATOONS = ["מחלקה 1", "מחלקה 2", "מחלקה 3"]
 TITLE = "לוז שבועי – פלוגה ל'"
 SUBTITLE = "סיירת גולני"
-COMMANDER_ROWS = 4
+COMMANDER_ROWS = 5
 BLOCK = 6  # per day: time, 3 platoons, notes, spacer
 
 FONT = "Arial"
@@ -45,6 +46,7 @@ row_fill, row_fill_alt = F("FFFFFF"), F("F3F3EE")
 cmd_fill, cmd_body = F("7A5C2E"), F("FAF7EC")
 event_fills = [F("6B7F3A"), F("8C7354"), F("4F6D7A")]   # olive / khaki-brown / slate
 all_fill = F(GOLANI_YELLOW)
+meal_fill = F("5B7FA6")  # meals (titles starting with "ארוחת") get their own band
 
 TIMES = [f"{(4 + i // 2) % 24:02d}:{30 * (i % 2):02d}" for i in range(48)]  # 04:00 -> 03:30
 
@@ -99,12 +101,12 @@ def build(week_start, events=()):
     c = ws.cell(R_TITLE, lc, "בלמ\"ס")
     c.font, c.alignment = A(bold=True, size=14, color="C00000"), center
     ws.merge_cells(start_row=R_TITLE, start_column=lc, end_row=R_TITLE, end_column=lc + 1)
-    ws.cell(R_SUB, lc, "מקרא:").font = A(bold=True, size=10)
-    for k, (label, fill, fc) in enumerate([("מחלקה 1", event_fills[0], "FFFFFF"),
-                                           ("מחלקה 2", event_fills[1], "FFFFFF"),
-                                           ("מחלקה 3", event_fills[2], "FFFFFF"),
-                                           ("כלל הפלוגה", all_fill, "000000")]):
-        c = ws.cell(R_SUB + 1, lc + k, label)
+    ws.cell(R_SUB, lc - 1, "מקרא:").font = A(bold=True, size=10)
+    legend = [("מחלקה 1", event_fills[0], "FFFFFF"), ("מחלקה 2", event_fills[1], "FFFFFF"),
+              ("מחלקה 3", event_fills[2], "FFFFFF"), ("כלל הפלוגה", all_fill, "000000"),
+              ("ארוחות", meal_fill, "FFFFFF")]
+    for k, (label, fill, fc) in enumerate(legend):
+        c = ws.cell(R_SUB + k // 3, lc + k % 3, label)
         c.fill, c.font, c.alignment = fill, A(bold=True, size=9, color=fc), center
         c.border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
@@ -183,13 +185,17 @@ def add_event(ws, week_start, ev):
         ws.cell(R_CMD, tc + 1, ev["commander"])
         return
     r1 = R_FIRST + slot(ev["start"])
+    if "title" not in ev:  # notes-only entry
+        ws.cell(r1, tc + 4, ev["notes"]).font = A(size=9, italic=True)
+        return
     end = slot(ev["end"]) if ev.get("end") else slot(ev["start"]) + 1
     if end <= slot(ev["start"]):
         end = len(TIMES)
     r2 = R_FIRST + end - 1
     p = ev.get("platoon", "all")
+    meal = ev["title"].startswith("ארוחת")
     if p == "all":
-        c1, c2, fill = tc + 1, tc + 3, all_fill
+        c1, c2, fill = tc + 1, tc + 3, meal_fill if meal else all_fill
     else:
         c1 = c2 = tc + int(p)
         fill = event_fills[int(p) - 1]
@@ -199,7 +205,7 @@ def add_event(ws, week_start, ev):
     for r in range(r1, r2 + 1):
         for c in range(c1, c2 + 1):
             ws.cell(r, c).fill = fill
-    ws.cell(r1, c1).font = A(bold=True, size=10, color="000000" if p == "all" else "FFFFFF")
+    ws.cell(r1, c1).font = A(bold=True, size=10, color="000000" if p == "all" and not meal else "FFFFFF")
     ws.cell(r1, c1).alignment = center
     box(ws, r1, c1, r2, c2, Side(style="medium", color="1E2617"))
     if ev.get("notes"):

@@ -9,7 +9,8 @@ Usage:
           "title": "שטח"}
          platoon may be 1/2/3 or "all". Multi-slot events are merged into one block.
          Optional extra keys: "notes" (day notes column, at the start slot);
-         an entry with only "day", "start" and "notes" adds a note without an event
+         an entry with only "day", "start" and "notes" adds a note without an event;
+         {"day": ..., "theme": "יום נראות בסיס"} adds the day theme to its header
          and {"day": ..., "commander": "..."} for the commander notes of that day.
 """
 import argparse
@@ -202,6 +203,10 @@ def add_event(ws, week_start, ev):
     if not 0 <= d < 7:
         raise ValueError(f"{ev['day']} is outside the week")
     tc = day_col(d)
+    if "theme" in ev:  # day theme ("כללי"), shown in the day header
+        h = ws.cell(R_HDR1, tc)
+        h.value = f"{h.value}  |  {ev['theme']}"
+        return
     if "commander" in ev:
         ws.cell(R_CMD, tc + 1, ev["commander"])
         return

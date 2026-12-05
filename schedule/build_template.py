@@ -165,8 +165,10 @@ def build(week_start, events=()):
         ws.row_dimensions[r].height = 22
     ws.sheet_view.showGridLines = False
 
+    NOTES.clear()
     for ev in events:
         add_event(ws, week_start, ev)
+    place_notes(ws)
 
     ws.freeze_panes = ws.cell(R_FIRST, 1)
     ws.page_setup.orientation = "landscape"
@@ -174,6 +176,25 @@ def build(week_start, events=()):
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     return wb
+
+
+NOTES = {}  # notes column -> {start row: (text, preferred end row, exclusive)}
+
+
+def place_notes(ws):
+    """Write notes; stretch each over the rows below it, until the next note or its event ends."""
+    for col, notes in NOTES.items():
+        rows = sorted(notes)
+        for i, r in enumerate(rows):
+            text, want = notes[r]
+            nxt = rows[i + 1] if i + 1 < len(rows) else R_LAST + 1
+            end = min(want, nxt, R_LAST + 1) - 1
+            c = ws.cell(r, col, text)
+            c.font = A(size=9, italic=True)
+            c.alignment = center
+            if end > r:
+                ws.merge_cells(start_row=r, start_column=col, end_row=end, end_column=col)
+                box(ws, r, col, end, col, thin)
 
 
 def add_event(ws, week_start, ev):
@@ -186,7 +207,7 @@ def add_event(ws, week_start, ev):
         return
     r1 = R_FIRST + slot(ev["start"])
     if "title" not in ev:  # notes-only entry
-        ws.cell(r1, tc + 4, ev["notes"]).font = A(size=9, italic=True)
+        NOTES.setdefault(tc + 4, {})[r1] = (ev["notes"], r1 + 2)
         return
     end = slot(ev["end"]) if ev.get("end") else slot(ev["start"]) + 1
     if end <= slot(ev["start"]):
@@ -209,7 +230,7 @@ def add_event(ws, week_start, ev):
     ws.cell(r1, c1).alignment = center
     box(ws, r1, c1, r2, c2, Side(style="medium", color="1E2617"))
     if ev.get("notes"):
-        ws.cell(r1, tc + 4, ev["notes"]).font = A(size=9, italic=True)
+        NOTES.setdefault(tc + 4, {})[r1] = (ev["notes"], max(r2, r1 + 1) + 1)
 
 
 def af_week(d):

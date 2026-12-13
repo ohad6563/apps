@@ -22,7 +22,8 @@
 - כל פעילות נכנסת ליומן של המחלקה שלה; פעילות פלוגתית (כתום) נכנסת לכל יומני המחלקות.
 - יומנים: "מחלקה 1" = 03cf5e1a7be42d7a607473fa689ac17cce9853dee6c521e9436e13f9200ff393@group.calendar.google.com,
   "מחלקה 3" = ba5c2724012d0fca18c4fc75517d1a71085e220eb2119b81ccd7a477f749bd61@group.calendar.google.com,
-  "לוז מ\"פ - מאור רבינוביץ" = maor.rabinovitz@gmail.com. (יומן "מחלקה 2" – עדיין לא מחובר.)
+  "מחלקה 2" = 096b11ca93bfde65f0f18a15dff767eb1faf41ca8bc954ba8d8f13e350df1745@group.calendar.google.com,
+  "לוז מ\"פ - מאור רבינוביץ" = maor.rabinovitz@gmail.com.
 - כל עוד אין חיבור Google Calendar: `python3 schedule/export_ics.py schedule/weekN_events.json "schedule/לוז_שבוע_N.ics"`
   ולשלוח את קובץ ה-ics למשתמש לייבוא ליומן "לוז מ"פ - מאור רבינוביץ".
 - פעילות של מחלקה מקבלת קידומת "מחלקה N |"; הערות נכנסות לתיאור האירוע.

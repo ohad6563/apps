@@ -224,7 +224,7 @@ def add_event(ws, week_start, ev):
         c1, c2, fill = tc + 1, tc + 3, meal_fill if meal else all_fill
     else:
         c1 = c2 = tc + int(p)
-        fill = event_fills[int(p) - 1]
+        fill = meal_fill if meal else event_fills[int(p) - 1]
     ws.cell(r1, c1, ev["title"])
     if (r1, c1) != (r2, c2):
         ws.merge_cells(start_row=r1, start_column=c1, end_row=r2, end_column=c2)
